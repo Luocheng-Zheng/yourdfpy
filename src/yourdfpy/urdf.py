@@ -193,6 +193,8 @@ class Material:
 class Visual:
     name: Optional[str] = None
     origin: Optional[np.ndarray] = None
+    origin_rpy: Optional[np.ndarray] = None
+    origin_xyz: Optional[np.ndarray] = None
     geometry: Optional[Geometry] = None  # That's not really optional according to ROS
     material: Optional[Material] = None
 
@@ -211,6 +213,8 @@ class Visual:
 class Collision:
     name: str
     origin: Optional[np.ndarray] = None
+    origin_rpy: Optional[np.ndarray] = None
+    origin_xyz: Optional[np.ndarray] = None
     geometry: Geometry = None
 
     def __eq__(self, other):
@@ -226,6 +230,8 @@ class Collision:
 @dataclass(eq=False)
 class Inertial:
     origin: Optional[np.ndarray] = None
+    origin_rpy: Optional[np.ndarray] = None
+    origin_xyz: Optional[np.ndarray] = None
     mass: Optional[float] = None
     inertia: Optional[np.ndarray] = None
 
@@ -285,6 +291,8 @@ class Joint:
     parent: str = None
     child: str = None
     origin: np.ndarray = None
+    origin_rpy: np.ndarray = None
+    origin_xyz: np.ndarray = None
     axis: np.ndarray = None
     dynamics: Optional[Dynamics] = None
     limit: Optional[Limit] = None
@@ -1750,10 +1758,13 @@ class URDF:
         xyz = xml_element.get("xyz", default="0 0 0")
         rpy = xml_element.get("rpy", default="0 0 0")
 
-        return tra.compose_matrix(
-            translate=np.array(list(map(float, xyz.split()))),
-            angles=np.array(list(map(float, rpy.split()))),
-        )
+        return (np.array(list(map(float, xyz.split()))), 
+                np.array(list(map(float, rpy.split()))), 
+                tra.compose_matrix(
+                    translate=np.array(list(map(float, xyz.split()))),
+                    angles=np.array(list(map(float, rpy.split()))),
+                    ),
+                )
 
     def _write_origin(self, xml_parent, origin):
         if origin is None:
@@ -1826,7 +1837,7 @@ class URDF:
         visual = Visual(name=xml_element.get("name"))
 
         visual.geometry = URDF._parse_geometry(xml_element.find("geometry"))
-        visual.origin = URDF._parse_origin(xml_element.find("origin"))
+        visual.origin_xyz, visual.origin_rpy, visual.origin = URDF._parse_origin(xml_element.find("origin"))
         visual.material = URDF._parse_material(xml_element.find("material"))
 
         return visual
@@ -1850,7 +1861,7 @@ class URDF:
         collision = Collision(name=xml_element.get("name"))
 
         collision.geometry = URDF._parse_geometry(xml_element.find("geometry"))
-        collision.origin = URDF._parse_origin(xml_element.find("origin"))
+        collision.origin_xyz, collision.origin_rpy, collision.origin = URDF._parse_origin(xml_element.find("origin"))
 
         return collision
 
@@ -1935,7 +1946,7 @@ class URDF:
             return None
 
         inertial = Inertial()
-        inertial.origin = URDF._parse_origin(xml_element.find("origin"))
+        inertial.origin_xyz, inertial.origin_rpy, inertial.origin = URDF._parse_origin(xml_element.find("origin"))
         inertial.inertia = URDF._parse_inertia(xml_element.find("inertia"))
         inertial.mass = URDF._parse_mass(xml_element.find("mass"))
 
@@ -2094,7 +2105,7 @@ class URDF:
         joint.type = xml_element.get("type", default=None)
         joint.parent = xml_element.find("parent").get("link")
         joint.child = xml_element.find("child").get("link")
-        joint.origin = URDF._parse_origin(xml_element.find("origin"))
+        joint.origin_xyz, joint.origin_rpy, joint.origin = URDF._parse_origin(xml_element.find("origin"))
         joint.axis = URDF._parse_axis(xml_element.find("axis"))
         joint.limit = URDF._parse_limit(xml_element.find("limit"))
         joint.dynamics = URDF._parse_dynamics(xml_element.find("dynamics"))

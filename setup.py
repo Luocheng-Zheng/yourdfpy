@@ -1,5 +1,5 @@
 """
-    Setup file for yourdfpy.
+    Setup file for urdfpy.
     Use setup.cfg to configure your project.
 
     This file was generated with PyScaffold 4.1.
